@@ -6,6 +6,12 @@ backgrounds, text overlays, one-click social resize presets, and PNG export.
 Includes Supabase auth and storage so signed-in users can save a history of
 their conversions.
 
+## Screenshots
+
+| Home | Editor |
+| --- | --- |
+| ![Home page](screenshot/home.png) | ![Editor page](screenshot/editor.png) |
+
 ## Stack
 
 - React 19 + Vite
