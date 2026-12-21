@@ -1,5 +1,8 @@
 import { supabase, CONVERSIONS_BUCKET, CONVERSIONS_TABLE } from './supabase'
 
+// Photos are private. The History page gets links that stop working after this long.
+const SIGNED_URL_SECONDS = 60 * 60
+
 function extensionFromType(type) {
   if (type === 'image/png') return 'png'
   if (type === 'image/webp') return 'webp'
@@ -23,21 +26,12 @@ export async function saveConversion({ userId, originalFile, processedBlob }) {
     .upload(processedPath, processedBlob, { contentType: 'image/png' })
   if (processedError) throw processedError
 
-  const {
-    data: { publicUrl: originalUrl },
-  } = supabase.storage.from(CONVERSIONS_BUCKET).getPublicUrl(originalPath)
-  const {
-    data: { publicUrl: processedUrl },
-  } = supabase.storage.from(CONVERSIONS_BUCKET).getPublicUrl(processedPath)
-
   const { data, error: insertError } = await supabase
     .from(CONVERSIONS_TABLE)
     .insert({
       user_id: userId,
       original_path: originalPath,
       processed_path: processedPath,
-      original_url: originalUrl,
-      processed_url: processedUrl,
     })
     .select()
     .single()
@@ -54,7 +48,22 @@ export async function listConversions(userId) {
     .order('created_at', { ascending: false })
 
   if (error) throw error
-  return data
+  if (data.length === 0) return data
+
+  const { data: links, error: linkError } = await supabase.storage
+    .from(CONVERSIONS_BUCKET)
+    .createSignedUrls(
+      data.flatMap((c) => [c.original_path, c.processed_path]),
+      SIGNED_URL_SECONDS
+    )
+  if (linkError) throw linkError
+
+  const urlByPath = new Map(links.map((link) => [link.path, link.signedUrl]))
+  return data.map((c) => ({
+    ...c,
+    original_url: urlByPath.get(c.original_path),
+    processed_url: urlByPath.get(c.processed_path),
+  }))
 }
 
 export async function deleteConversion(conversion) {

@@ -40,8 +40,12 @@ Supabase project's SQL editor. It creates:
 
 - a `conversions` table (with row-level security so users only see their own
   rows)
-- a public `conversions` storage bucket with policies scoping uploads/deletes
-  to each user's own folder (`{user_id}/...`)
+- a private `conversions` storage bucket with policies scoping reads, uploads
+  and deletes to each user's own folder (`{user_id}/...`)
+
+If you set the project up before the bucket was private, run
+[`supabase/make-photos-private.sql`](supabase/make-photos-private.sql) once,
+then deploy the current version of the app.
 
 Start the dev server:
 
@@ -70,5 +74,5 @@ npm run dev
 - Background removal is CPU/GPU intensive on first run per browser session
   since the model has to download and initialize — subsequent conversions in
   the same tab are faster.
-- The Supabase `conversions` bucket is public so `getPublicUrl` works directly;
-  storage policies still restrict who can upload/delete under each prefix.
+- The Supabase `conversions` bucket is private. The History page shows photos
+  through signed links that expire after an hour; reloading the page renews them.

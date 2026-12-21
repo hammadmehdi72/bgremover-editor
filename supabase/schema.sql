@@ -5,8 +5,6 @@ create table if not exists public.conversions (
   user_id uuid not null references auth.users (id) on delete cascade,
   original_path text not null,
   processed_path text not null,
-  original_url text not null,
-  processed_url text not null,
   created_at timestamptz not null default now()
 );
 
@@ -24,9 +22,9 @@ create policy "Users can delete their own conversions"
   on public.conversions for delete
   using (auth.uid() = user_id);
 
--- Storage bucket for original + processed images.
+-- Private storage bucket for original + processed images.
 insert into storage.buckets (id, name, public)
-values ('conversions', 'conversions', true)
+values ('conversions', 'conversions', false)
 on conflict (id) do nothing;
 
 create policy "Users can upload to their own folder"
@@ -42,10 +40,6 @@ create policy "Users can read their own files"
     bucket_id = 'conversions'
     and auth.uid()::text = (storage.foldername(name))[1]
   );
-
-create policy "Public can view conversion images"
-  on storage.objects for select
-  using (bucket_id = 'conversions');
 
 create policy "Users can delete their own files"
   on storage.objects for delete
